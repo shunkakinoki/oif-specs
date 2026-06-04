@@ -306,6 +306,14 @@ export interface GetQuoteRequest {
     metadata?: object;
   }
   supportedTypes: string[]; // Order types supported by the provider
+  /**
+   * Request EIP-712 quote attestation from the provider
+   * @description When true, the provider SHOULD include an ECDSA-signed attestation
+   *              of the quote's economic terms. If the provider cannot produce an attestation,
+   *              it MAY return quotes without one or return no quotes.
+   * @default false
+   */
+  requireAttestation?: boolean;
 }
 
 
@@ -572,6 +580,42 @@ export interface Quote {
   partialFill: boolean;
   /** Metadata for the order, never required, potentially contains provider specific data */
   metadata?: object;
+  /**
+   * Optional EIP-712 ECDSA attestation from the entity returning the quote.
+   * @description The signing entity (solver or aggregator) commits to the quote's economic
+   *              terms via an EIP-712 signature. Consumers can verify on-chain via ecrecover
+   *              to ensure the order parameters match what was quoted.
+   *
+   *              EIP-712 domain: { name: "OIF Quote Attestation", version: "1", chainId: <inputChainId> }
+   *
+   *              Struct: QuoteAttestation(uint256 inputChainId, address inputToken, uint256 inputAmount,
+   *                uint256 outputChainId, address outputToken, uint256 outputAmount,
+   *                address recipient, uint256 validUntil)
+   *
+   *              Returned only when the client sets requireAttestation: true in the request.
+   */
+  attestation?: QuoteAttestation;
+}
+
+/**
+ * EIP-712 quote attestation
+ * @description ECDSA signature over the quote's economic terms (amounts, tokens, chains,
+ *              recipient, expiry). The signer is recovered on-chain via ecrecover.
+ *              The signing entity is whoever returns the quote - a solver (direct path)
+ *              or an aggregator (aggregated path).
+ * @example
+ * {
+ *   signature: "0x1234...abcd"
+ * }
+ */
+export interface QuoteAttestation {
+  /**
+   * EIP-712 ECDSA signature
+   * @description Hex-encoded 65-byte ECDSA signature (r + s + v) over the EIP-712 digest.
+   *              Recover the signer via ecrecover(digest, signature).
+   * @pattern ^0x[a-fA-F0-9]{130}$
+   */
+  signature: string;
 }
 
 /**
