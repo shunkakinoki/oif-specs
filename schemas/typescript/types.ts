@@ -598,11 +598,43 @@ export interface Quote {
 }
 
 /**
+ * Output commitment within a quote attestation
+ * @description Represents a single output commitment signed by the attestor.
+ *              Token and recipient use EIP-7930 interoperable address format for
+ *              cross-chain compatibility, matching the OIF spec's address convention.
+ *
+ *              EIP-712 struct: OutputCommitment(uint256 chainId, bytes32 token, uint256 amount, bytes32 recipient)
+ *              Token and recipient are bytes32 (left-padded EVM address or native chain identifier)
+ *              to match the MandateOutput format used in StandardOrder.
+ */
+export interface OutputCommitment {
+  /** Destination chain ID */
+  chainId: number;
+  /** Output token in EIP-7930 interoperable address format */
+  token: Address;
+  /** Output amount in smallest token unit */
+  amount: Amount;
+  /** Recipient in EIP-7930 interoperable address format */
+  recipient: Address;
+}
+
+/**
  * EIP-712 quote attestation
- * @description ECDSA signature over the quote's economic terms (amounts, tokens, chains,
- *              recipient, expiry). The signer is recovered on-chain via ecrecover.
+ * @description ECDSA signature over the quote's economic terms. Supports multiple outputs
+ *              for multi-leg orders. The signer is recovered on-chain via ecrecover.
  *              The signing entity is whoever returns the quote - a solver (direct path)
  *              or an aggregator (aggregated path).
+ *
+ *              EIP-712 domain: { name: "OIF Quote Attestation", version: "1", chainId: <inputChainId> }
+ *
+ *              EIP-712 struct:
+ *                QuoteAttestation(uint256 inputChainId, bytes32 inputToken, uint256 inputAmount,
+ *                  OutputCommitment[] outputs, uint256 validUntil)
+ *                OutputCommitment(uint256 chainId, bytes32 token, uint256 amount, bytes32 recipient)
+ *
+ *              Token and recipient fields use bytes32 (matching MandateOutput format) for
+ *              compatibility with both EVM addresses and future non-EVM chain identifiers.
+ *
  * @example
  * {
  *   signature: "0x1234...abcd"
